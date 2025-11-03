@@ -15,7 +15,7 @@ cursor = db.cursor(dictionary=True)
 
 
 #  1. GET all users
-@app.route('/ ', methods=['GET'])
+@app.route('/users', methods=['GET'])
 def get_users():
     cursor.execute("SELECT * FROM users")
     result = cursor.fetchall()
@@ -43,12 +43,35 @@ def update_user(id):
     db.commit()
     return jsonify({"message": "User updated successfully"})
 
+
+
 #delete
 @app.route('/users/<int:id>', methods=['DELETE'])
 def delete_user(id):
     cursor.execute("DELETE FROM users WHERE id=%s", (id,))
     db.commit()
     return jsonify({"message": "User deleted successfully"})
+#patch (Update partial fields)
+@app.route('/users/<int:id>', methods=['PATCH'])
+def patch_user(id):
+    data = request.get_json()
+    fields = []
+    values = []
+
+    # Build dynamic query only for provided fields
+    for key, value in data.items():
+        fields.append(f"{key}=%s")
+        values.append(value)
+
+    if not fields:
+        return jsonify({"message": "No fields to update"}), 400
+
+    query = f"UPDATE users SET {', '.join(fields)} WHERE id=%s"
+    values.append(id)
+    cursor.execute(query, tuple(values))
+    db.commit()
+
+    return jsonify({"message": "User partially updated successfully"})
 
 
 if __name__ == '__main__':
